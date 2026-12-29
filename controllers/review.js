@@ -1,5 +1,6 @@
 const Review = require("../models/review.js");
 const Listing = require("../models/listing.js");
+const { invalidateListingCache } = require("../utils/redisCache.js");
 module.exports.createReview = async (req, res) => {
   let listing = await Listing.findById(req.params.id);
   let newreview = await Review.create(req.body.review);
@@ -7,6 +8,7 @@ module.exports.createReview = async (req, res) => {
   await newreview.save();
   listing.reviews.push(newreview);
   await listing.save();
+  await invalidateListingCache(listing._id.toString());
   req.flash("success", "New Review Created!");
   res.redirect(`/listings/${listing._id}`);
 };
@@ -19,6 +21,7 @@ module.exports.deleteReview = async (req, res) => {
       $pull: { reviews: reviewId },
     });
     await Review.findByIdAndDelete(reviewId);
+    await invalidateListingCache(id);
     req.flash("success", "Review Deleted!");
     return res.redirect(`/listings/${id}`);
   }
